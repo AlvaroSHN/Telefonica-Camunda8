@@ -1,0 +1,105 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#4a90d9', 'primaryTextColor': '#fff', 'primaryBorderColor': '#2c5aa0', 'lineColor': '#5c5c5c', 'secondaryColor': '#f4f4f4', 'tertiaryColor': '#e8f4e8'}}}%%
+
+flowchart TB
+    subgraph ORIGEM["🔄 ORIGEM DO EVENTO"]
+        A1[API REST]
+        A2[Sistema Legado]
+        A3[Scheduler/Timer]
+        A4[Outro Microserviço]
+    end
+
+    subgraph KAFKA["📨 APACHE KAFKA"]
+        K1[Topic: case-updates]
+    end
+
+    subgraph WEBFLUX["⚡ SPRING WEBFLUX (Não-Bloqueante)"]
+        direction TB
+        
+        subgraph CONSUMER["1️⃣ Reactive Kafka Consumer"]
+            C1["processMessage()"]
+            C2["Thread: reactor-http-nio-X"]
+        end
+        
+        subgraph DISPATCHER["2️⃣ Event Dispatcher (Centralizador)"]
+            D1["dispatch(event)"]
+            D2["Analisa changedFields"]
+            D3{"Qual campo mudou?"}
+            D4["status → Process_StatusChange"]
+            D5["severity → Process_SeverityChange"]
+            D6["customerTier → Process_TierChange"]
+            D7["default → Process_GenericUpdate"]
+        end
+        
+        subgraph TRANSFORMER["🔄 TMForum Transformer"]
+            T1["transform(event)"]
+            T2["CaseUpdateEvent → TroubleTicket"]
+            T3["Calcula SLA baseado no Tier"]
+        end
+    end
+
+    subgraph BRIDGE["🌉 PONTE REATIVA-BLOQUEANTE"]
+        direction TB
+        B1["Mono.fromCallable(() -> {...})"]
+        B2[".subscribeOn(Schedulers.boundedElastic())"]
+        B3["Thread: boundedElastic-X"]
+    end
+
+    subgraph CAMUNDA["🔧 CAMUNDA 7 (Bloqueante)"]
+        direction TB
+        
+        subgraph ENGINE["BPMN Engine"]
+            E1["runtimeService.startProcessInstanceByKey()"]
+            E2["INSERT INTO ACT_RU_EXECUTION (JDBC)"]
+        end
+        
+        subgraph PROCESS["Process Instance"]
+            P1["Start Event"]
+            P2["Task 1: Log Event"]
+            P3["Task 2: Validate"]
+            P4["Gateway: Decision"]
+            P5["Task 3: Handle Status"]
+            P6["Task 4: Notify"]
+            P7["Task 5: Update TMForum"]
+            P8["Task 6: Log Complete"]
+            P9["End Event"]
+        end
+    end
+
+    subgraph OUTPUT["📤 OUTPUT"]
+        O1["TroubleTicket TMForum (TMF621)"]
+        O2["Notificações (Email, SMS, Push)"]
+        O3["Histórico de Auditoria"]
+    end
+
+    %% Conexões
+    A1 & A2 & A3 & A4 --> K1
+    K1 --> C1
+    C1 --> C2
+    C2 --> D1
+    D1 --> T1
+    T1 --> T2
+    T2 --> T3
+    T3 --> D2
+    D2 --> D3
+    D3 --> D4 & D5 & D6 & D7
+    D4 & D5 & D6 & D7 --> B1
+    B1 --> B2
+    B2 --> B3
+    B3 --> E1
+    E1 --> E2
+    E2 --> P1
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8 --> P9
+    P9 --> O1 & O2 & O3
+
+    %% Estilos
+    classDef kafka fill:#ff6b6b,stroke:#c92a2a,color:#fff
+    classDef webflux fill:#4dabf7,stroke:#1971c2,color:#fff
+    classDef bridge fill:#ffd43b,stroke:#fab005,color:#000
+    classDef camunda fill:#69db7c,stroke:#2f9e44,color:#000
+    classDef output fill:#da77f2,stroke:#9c36b5,color:#fff
+
+    class K1 kafka
+    class C1,C2,D1,D2,D3,D4,D5,D6,D7,T1,T2,T3 webflux
+    class B1,B2,B3 bridge
+    class E1,E2,P1,P2,P3,P4,P5,P6,P7,P8,P9 camunda
+    class O1,O2,O3 output

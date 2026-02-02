@@ -1,0 +1,64 @@
+# Falha 1:
+Comando: docker-compose up -d
+Erro: 
+    Conflict. The container name "/zeebe" is already in use
+
+# Solução 1:
+docker rm -f zeebe
+docker-compose up -d
+
+----------------------
+
+# Falha 2:
+Comando: mvn spring-boot:run
+Erro: 
+    [ERROR] Failed to execute goal on project camunda-webflux-demo: Could not resolve dependencies for project com.demo:camunda-webflux-demo:jar:1.0.0-SNAPSHOT
+    [ERROR] dependency: io.camunda:spring-boot-starter-camunda:jar:8.4.0.1 (compile)
+    [ERROR]         io.camunda:spring-boot-starter-camunda:jar:8.4.0.1 was not found in https://repo.maven.apache.org/maven2 during a previous attempt. This failure was cached in the local repository and resolution is not reattempted until the update interval of central has elapsed or updates are forced
+
+# Solução 2:
+Arquivo: pom.xml
+Linha:    <spring-zeebe.version>8.4.0.1</spring-zeebe.version>
+Alterar:  <spring-zeebe.version>8.4.0</spring-zeebe.version>
+Rodar:  mvn spring-boot:run
+
+----------------------
+
+# Falha 3:
+[ERROR] Failed to execute goal on project camunda-webflux-demo: Could not resolve dependencies for project com.demo:camunda-webflux-demo:jar:1.0.0-SNAPSHOT
+[ERROR] dependency: io.camunda:spring-boot-starter-camunda:jar:8.4.0 (compile)
+[ERROR]         Could not find artifact io.camunda:spring-boot-starter-camunda:jar:8.4.0 in central (https://repo.maven.apache.org/maven2)
+[ERROR]
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/DependencyResolutionException
+
+# Solução 3:
+embora a versão 8.4.0 da plataforma exista, o artefato específico com o nome spring-boot-starter-camunda não foi publicado no Maven Central com essa versão exata ou o nome do artefato para a integração do Zeebe é diferente.
+
+de: <artifactId>spring-boot-starter-camunda</artifactId>
+para: <artifactId>spring-zeebe-starter</artifactId>
+ficando:
+<dependency>
+    <groupId>io.camunda</groupId>
+    <artifactId>spring-zeebe-starter</artifactId>
+    <version>${spring-zeebe.version}</version>
+</dependency>
+
+----------------------
+
+# Falha 5:
+Command 'CREATE' rejected with code 'INVALID_ARGUMENT': Expected to deploy new resources, but encountered the following errors: 'process_status_change.bpmn': - Element: Flow_ToOther - ERROR: Must have a condition or be default flow
+O erro não é de código Java, mas sim no desenho do seu processo BPMN. O Zeebe rejeitou o deploy porque encontrou uma regra quebrada no arquivo process_status_change.bpmn.
+
+# Solução 5:
+de: <bpmn:exclusiveGateway id="Gateway_StatusDecision" name="Qual é o novo status?">
+para: 
+<bpmn:exclusiveGateway id="Gateway_StatusDecision" name="Qual é o novo status?" default="Flow_ToOther">
+
+----------------------
+

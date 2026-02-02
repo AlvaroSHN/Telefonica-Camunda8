@@ -1,0 +1,89 @@
+# ============================================================================
+# CAMUNDA 8 (ZEEBE) + SPRING WEBFLUX CONFIGURATION
+# ============================================================================
+# Este arquivo configura a conexão com o Zeebe (Camunda 8)
+# Zeebe usa gRPC que é assíncrono - 100% compatível com WebFlux!
+# ============================================================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: camunda-webflux-demo
+
+# ============================================================================
+# ZEEBE CLIENT CONFIGURATION
+# ============================================================================
+# Opção 1: Conexão com Zeebe local (Docker ou instalação local)
+# Opção 2: Conexão com Camunda Cloud (SaaS)
+# ============================================================================
+
+zeebe:
+  client:
+    broker:
+      # Para Zeebe local (Docker): localhost:26500
+      # Para Camunda Cloud: use as configurações de cloud abaixo
+      gateway-address: localhost:26500
+    
+    security:
+      # Para conexão local sem TLS
+      plaintext: true
+    
+    # Configurações de workers
+    worker:
+      # Número máximo de jobs que cada worker pode processar simultaneamente
+      max-jobs-active: 32
+      # Tempo de polling para novos jobs (em ms)
+      default-job-timeout: 300000  # 5 minutos
+      # Nome do worker (identificação nos logs do Zeebe)
+      default-name: "webflux-worker"
+
+# ============================================================================
+# CONFIGURAÇÃO PARA CAMUNDA CLOUD (SaaS) - DESCOMENTE SE USAR
+# ============================================================================
+# camunda:
+#   client:
+#     mode: saas
+#     cluster-id: YOUR_CLUSTER_ID
+#     region: YOUR_REGION
+#     auth:
+#       client-id: YOUR_CLIENT_ID
+#       client-secret: YOUR_CLIENT_SECRET
+
+# ============================================================================
+# LOGGING CONFIGURATION
+# ============================================================================
+logging:
+  level:
+    root: INFO
+    com.demo.camunda: DEBUG
+    io.camunda.zeebe: INFO
+    # Para debug detalhado do cliente Zeebe:
+    # io.camunda.zeebe.client: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# ============================================================================
+# KAFKA CONFIGURATION (para produção)
+# ============================================================================
+# spring:
+#   kafka:
+#     bootstrap-servers: localhost:9092
+#     consumer:
+#       group-id: case-update-consumer
+#       auto-offset-reset: earliest
+#       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+#       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+# ============================================================================
+# MANAGEMENT / ACTUATOR
+# ============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

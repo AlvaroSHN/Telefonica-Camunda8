@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_StatusChange" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.43.1">
+  <bpmn:process id="Process_StatusChange" name="Processo de Mudança de Status" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" name="Evento de Status Recebido">
+      <bpmn:extensionElements />
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_LogEvent" name="[1] Logar Evento Recebido">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="log-event" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_ValidateTransition" name="[2] Validar Transição de Status">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="validate-transition" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_StatusDecision" name="Qual é o novo status?" default="Flow_ToOther">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToInProgress</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToResolved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ToOther</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_HandleInProgress" name="[3a] Processar IN_PROGRESS">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="handle-in-progress" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToInProgress</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeInProgress</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_HandleResolved" name="[3b] Processar RESOLVED">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="handle-resolved" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToResolved</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeResolved</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_HandleOther" name="[3c] Processar Outro Status">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="handle-other-status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ToOther</bpmn:incoming>
+      <bpmn:outgoing>Flow_MergeOther</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Gateway_Merge" name="Merge">
+      <bpmn:incoming>Flow_MergeInProgress</bpmn:incoming>
+      <bpmn:incoming>Flow_MergeResolved</bpmn:incoming>
+      <bpmn:incoming>Flow_MergeOther</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_Notify" name="[4] Enviar Notificações">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="notify" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_UpdateTMForum" name="[5] Atualizar TroubleTicket TMForum">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="update-tmforum" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_LogComplete" name="[6] Logar Conclusão">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="log-complete" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_1" name="Processo Concluído">
+      <bpmn:incoming>Flow_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="Task_LogEvent" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_LogEvent" targetRef="Task_ValidateTransition" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ValidateTransition" targetRef="Gateway_StatusDecision" />
+    <bpmn:sequenceFlow id="Flow_ToInProgress" sourceRef="Gateway_StatusDecision" targetRef="Task_HandleInProgress">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=newStatus = "IN_PROGRESS" or newStatus = "inProgress"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToResolved" sourceRef="Gateway_StatusDecision" targetRef="Task_HandleResolved">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=newStatus = "RESOLVED" or newStatus = "resolved"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ToOther" sourceRef="Gateway_StatusDecision" targetRef="Task_HandleOther" />
+    <bpmn:sequenceFlow id="Flow_MergeInProgress" sourceRef="Task_HandleInProgress" targetRef="Gateway_Merge" />
+    <bpmn:sequenceFlow id="Flow_MergeResolved" sourceRef="Task_HandleResolved" targetRef="Gateway_Merge" />
+    <bpmn:sequenceFlow id="Flow_MergeOther" sourceRef="Task_HandleOther" targetRef="Gateway_Merge" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Gateway_Merge" targetRef="Task_Notify" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_Notify" targetRef="Task_UpdateTMForum" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_UpdateTMForum" targetRef="Task_LogComplete" />
+    <bpmn:sequenceFlow id="Flow_End" sourceRef="Task_LogComplete" targetRef="EndEvent_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_StatusChange">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="152" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="130" y="275" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LogEvent_di" bpmnElement="Task_LogEvent">
+        <dc:Bounds x="240" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ValidateTransition_di" bpmnElement="Task_ValidateTransition">
+        <dc:Bounds x="390" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_StatusDecision_di" bpmnElement="Gateway_StatusDecision" isMarkerVisible="true">
+        <dc:Bounds x="545" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="527" y="282" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_HandleInProgress_di" bpmnElement="Task_HandleInProgress">
+        <dc:Bounds x="650" y="100" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_HandleResolved_di" bpmnElement="Task_HandleResolved">
+        <dc:Bounds x="650" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_HandleOther_di" bpmnElement="Task_HandleOther">
+        <dc:Bounds x="650" y="320" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Merge_di" bpmnElement="Gateway_Merge" isMarkerVisible="true">
+        <dc:Bounds x="805" y="225" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="815" y="282" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Notify_di" bpmnElement="Task_Notify">
+        <dc:Bounds x="910" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UpdateTMForum_di" bpmnElement="Task_UpdateTMForum">
+        <dc:Bounds x="1060" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LogComplete_di" bpmnElement="Task_LogComplete">
+        <dc:Bounds x="1210" y="210" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="1362" y="232" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1340" y="275" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="188" y="250" />
+        <di:waypoint x="240" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="340" y="250" />
+        <di:waypoint x="390" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="490" y="250" />
+        <di:waypoint x="545" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToInProgress_di" bpmnElement="Flow_ToInProgress">
+        <di:waypoint x="570" y="225" />
+        <di:waypoint x="570" y="140" />
+        <di:waypoint x="650" y="140" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToResolved_di" bpmnElement="Flow_ToResolved">
+        <di:waypoint x="595" y="250" />
+        <di:waypoint x="650" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToOther_di" bpmnElement="Flow_ToOther">
+        <di:waypoint x="570" y="275" />
+        <di:waypoint x="570" y="360" />
+        <di:waypoint x="650" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeInProgress_di" bpmnElement="Flow_MergeInProgress">
+        <di:waypoint x="750" y="140" />
+        <di:waypoint x="830" y="140" />
+        <di:waypoint x="830" y="225" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeResolved_di" bpmnElement="Flow_MergeResolved">
+        <di:waypoint x="750" y="250" />
+        <di:waypoint x="805" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_MergeOther_di" bpmnElement="Flow_MergeOther">
+        <di:waypoint x="750" y="360" />
+        <di:waypoint x="830" y="360" />
+        <di:waypoint x="830" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="855" y="250" />
+        <di:waypoint x="910" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="1010" y="250" />
+        <di:waypoint x="1060" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="1160" y="250" />
+        <di:waypoint x="1210" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_di" bpmnElement="Flow_End">
+        <di:waypoint x="1310" y="250" />
+        <di:waypoint x="1362" y="250" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

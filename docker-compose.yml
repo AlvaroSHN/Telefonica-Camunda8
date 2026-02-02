@@ -1,0 +1,105 @@
+version: '3.8'
+
+# ============================================================================
+# CAMUNDA 8 (ZEEBE) DOCKER COMPOSE
+# ============================================================================
+# Este arquivo configura o ambiente completo para desenvolvimento:
+# - Zeebe: Engine BPMN
+# - Operate: Interface web para monitoramento
+# - Elasticsearch: Armazenamento de dados do Operate
+# ============================================================================
+
+services:
+  # ==========================================================================
+  # ZEEBE - BPMN Engine
+  # ==========================================================================
+  zeebe:
+    image: camunda/zeebe:8.4.0
+    container_name: zeebe
+    ports:
+      - "26500:26500"  # gRPC Gateway
+      - "9600:9600"    # Metrics
+    environment:
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_CLASSNAME=io.camunda.zeebe.exporter.ElasticsearchExporter
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_URL=http://elasticsearch:9200
+      - ZEEBE_BROKER_EXPORTERS_ELASTICSEARCH_ARGS_BULK_SIZE=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9600/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      - elasticsearch
+    networks:
+      - camunda-network
+
+  # ==========================================================================
+  # OPERATE - Interface Web de Monitoramento
+  # ==========================================================================
+  operate:
+    image: camunda/operate:8.4.0
+    container_name: operate
+    ports:
+      - "8081:8080"
+    environment:
+      - CAMUNDA_OPERATE_ZEEBE_GATEWAYADDRESS=zeebe:26500
+      - CAMUNDA_OPERATE_ELASTICSEARCH_URL=http://elasticsearch:9200
+      - CAMUNDA_OPERATE_ZEEBEELASTICSEARCH_URL=http://elasticsearch:9200
+      - SPRING_PROFILES_ACTIVE=dev-data
+    depends_on:
+      - zeebe
+      - elasticsearch
+    networks:
+      - camunda-network
+
+  # ==========================================================================
+  # ELASTICSEARCH - Armazenamento
+  # ==========================================================================
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.9.1
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - camunda-network
+
+volumes:
+  elasticsearch-data:
+
+networks:
+  camunda-network:
+    driver: bridge
+
+# ============================================================================
+# COMO USAR:
+# ============================================================================
+# 1. Iniciar todos os serviços:
+#    docker-compose up -d
+#
+# 2. Verificar status:
+#    docker-compose ps
+#
+# 3. Ver logs:
+#    docker-compose logs -f zeebe
+#
+# 4. Acessar interfaces:
+#    - Operate: http://localhost:8081 (demo/demo)
+#    - Zeebe gRPC: localhost:26500
+#
+# 5. Parar tudo:
+#    docker-compose down
+#
+# 6. Parar e remover volumes:
+#    docker-compose down -v
+# ============================================================================
