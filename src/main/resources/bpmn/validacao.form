@@ -1,0 +1,33 @@
+{
+  "components": [
+    {
+      "label": "ID do Caso",
+      "type": "textfield",
+      "layout": {
+        "row": "Row_0v2h00f",
+        "columns": null
+      },
+      "id": "Field_14h7y6k",
+      "key": "caseId"
+    },
+    {
+      "label": "Confirmar Processamento?",
+      "type": "checkbox",
+      "layout": {
+        "row": "Row_0xg0tay",
+        "columns": null
+      },
+      "id": "Field_15pzkg4",
+      "key": "confirmado"
+    }
+  ],
+  "type": "default",
+  "id": "Formulario",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.8.0",
+  "exporter": {
+    "name": "Camunda Modeler",
+    "version": "5.43.1"
+  },
+  "schemaVersion": 19
+}

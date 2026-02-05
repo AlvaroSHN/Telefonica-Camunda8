@@ -18,26 +18,18 @@ public class ProcessGenericUpdateWorker {
     public Map<String, Object> processGenericUpdate(
             final ActivatedJob job,
             @Variable String caseId,
-            @Variable String eventType) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER] PROCESS GENERIC UPDATE                     ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   🏷️  Event Type: " + eventType);
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   🔧 Processando atualização genérica...");
-        System.out.println("      1. Registrando evento no histórico");
-        System.out.println("      2. Atualizando cache");
-        System.out.println("      3. Notificando sistemas interessados");
+            @Variable String eventType) {  
+        System.out.println("\n[ZEEBE-WORKER] PROCESS GENERIC UPDATE| time=" + java.time.LocalDateTime.now());    
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Event Type: " + eventType);
+        System.out.println("Thread: " + Thread.currentThread().getName());
+        System.out.println("\n    Processando atualização genérica...");
         
         Map<String, Object> result = new HashMap<>();
         result.put("genericUpdateProcessed", true);
         result.put("processedAt", System.currentTimeMillis());
         
-        System.out.println("   ✅ Atualização genérica processada!");
+        System.out.println("Atualização genérica processada!");
         
         return result;
     }

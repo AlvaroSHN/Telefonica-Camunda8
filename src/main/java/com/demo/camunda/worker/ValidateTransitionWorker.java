@@ -20,14 +20,10 @@ public class ValidateTransitionWorker {
             @Variable(name = "oldStatus") String oldStatus,
             @Variable(name = "newStatus") String newStatus,
             @Variable(name = "caseId") String caseId) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 2] VALIDATE TRANSITION                      ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   🔄 Transição: " + oldStatus + " → " + newStatus);
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
+        System.out.println("\n[ZEEBE-WORKER-2] VALIDATE TRANSITION | time=" + java.time.LocalDateTime.now());
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Transição: " + oldStatus + " → " + newStatus);
+        System.out.println("Thread: " + Thread.currentThread().getName());
         
         // Simulação de validação de transição
         boolean isValid = validateTransitionLogic(oldStatus, newStatus);
@@ -37,29 +33,43 @@ public class ValidateTransitionWorker {
         result.put("step2_completed", true);
         
         if (isValid) {
-            System.out.println("   ✅ Transição VÁLIDA!");
+            System.out.println("Transição VÁLIDA!");
         } else {
-            System.out.println("   ⚠️ Transição INVÁLIDA (mas continuando para demo)");
+            System.out.println("Transição INVÁLIDA (mas continuando para demo)");
         }
         
         return result;
     }
     
     private boolean validateTransitionLogic(String from, String to) {
-        if (from == null || from.isEmpty()) return true;
+    if (from == null || from.isEmpty()) return true;
+    if (to == null || to.isEmpty()) return false; // Não aceita destino vazio
+
+    String current = from.toUpperCase();
+    String next = to.toUpperCase();
+
+    // Regra de Negócio: Máquina de Estados Finita
+    return switch (current) {
+        case "SUBMITTED" -> 
+            next.equals("ACKNOWLEDGED") || next.equals("IN_PROGRESS");
         
-        switch (from.toUpperCase()) {
-            case "SUBMITTED":
-                return true;
-            case "ACKNOWLEDGED":
-                return !"SUBMITTED".equalsIgnoreCase(to);
-            case "IN_PROGRESS":
-            case "INPROGRESS":
-                return !"SUBMITTED".equalsIgnoreCase(to) && !"ACKNOWLEDGED".equalsIgnoreCase(to);
-            case "CLOSED":
-                return false;
-            default:
-                return true;
+        case "ACKNOWLEDGED" -> 
+            next.equals("IN_PROGRESS") || next.equals("REJECTED");
+        
+        case "IN_PROGRESS", "INPROGRESS" -> 
+            next.equals("RESOLVED") || next.equals("PENDING");
+        
+        case "RESOLVED" -> 
+            next.equals("CLOSED");
+        
+        case "CLOSED" -> 
+            false; // Uma vez fechado, não muda mais (Imutabilidade)
+            
+        default -> {
+            System.out.println("[VALIDAÇÃO] Status de origem desconhecido: " + current);
+            yield false; // Se não conheço, bloqueio por segurança
         }
-    }
+    };
+}
+
 }

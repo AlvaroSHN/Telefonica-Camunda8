@@ -14,7 +14,7 @@ Este guia explica como usar o Camunda Modeler para criar e editar diagramas BPMN
 ## 2. Abrindo os Diagramas do Projeto
 
 1. No Camunda Modeler, clique em **File → Open File**
-2. Navegue até o projeto: `camunda-webflux-demo/src/main/resources/bpmn/`
+2. Navegue até o projeto: `crm-orchestration-engine-poc/src/main/resources/bpmn/`
 3. Abra `process_status_change.bpmn`
 
 Você verá o diagrama visual do processo:

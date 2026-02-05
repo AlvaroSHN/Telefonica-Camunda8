@@ -33,29 +33,25 @@ public class LogEventWorker {
             final ActivatedJob job,
             @Variable String caseId,
             @Variable String eventType) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 1] LOG EVENT                                ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        System.out.println("   🎯 Job Key: " + job.getKey());
-        System.out.println("   📋 Process Instance Key: " + job.getProcessInstanceKey());
-        System.out.println("   🔧 BPMN Process ID: " + job.getBpmnProcessId());
-        System.out.println("   📍 Element ID: " + job.getElementId());
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   📦 VARIÁVEIS DO PROCESSO:");
+        System.out.println("\n----------------------");     
+        System.out.println("[ZEEBE-WORKER] [1] Logar Evento Recebido | time=" + java.time.LocalDateTime.now());
+        System.out.println("Job Key: " + job.getKey());
+        System.out.println("Process Instance Key: " + job.getProcessInstanceKey());
+        System.out.println("BPMN Process ID: " + job.getBpmnProcessId());
+        System.out.println("Element ID: " + job.getElementId());
+        System.out.println("Thread: " + Thread.currentThread().getName());
+        System.out.println("VARIÁVEIS DO PROCESSO:");
         Map<String, Object> variables = job.getVariablesAsMap();
         variables.forEach((key, value) -> {
-            System.out.println("      • " + key + " = " + value);
+            System.out.println(key + " = " + value);
         });
-        
+       
         // Retornar variáveis atualizadas
         Map<String, Object> result = new HashMap<>();
         result.put("step1_completed", true);
         result.put("step1_timestamp", System.currentTimeMillis());
         
-        System.out.println("\n   ✅ Worker 1 concluído - Evento logado com sucesso!");
-        
+        System.out.println("Worker 1 concluído - Evento logado com sucesso!");
         return result;
     }
 }

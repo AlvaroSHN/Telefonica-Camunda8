@@ -16,30 +16,22 @@ public class LogCompleteWorker {
 
     @JobWorker(type = "log-complete", autoComplete = true)
     public Map<String, Object> logComplete(final ActivatedJob job, @Variable String caseId) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 6] LOG COMPLETE - PROCESSO FINALIZADO       ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   🎯 Process Instance Key: " + job.getProcessInstanceKey());
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   📊 RESUMO DO PROCESSAMENTO:");
-        System.out.println("   ════════════════════════════════════════");
+        System.out.println("\n----------------------");     
+        System.out.println("[ZEEBE-WORKER] [6] Logar Conclusão - PROCESSO FINALIZADO | time=" + java.time.LocalDateTime.now()); 
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Process Instance Key: " + job.getProcessInstanceKey());
+        System.out.println("Thread: " + Thread.currentThread().getName());
         
         Map<String, Object> variables = job.getVariablesAsMap();
         variables.forEach((key, value) -> {
             if (key.contains("completed") || key.contains("timestamp") || 
                 key.contains("Handled") || key.contains("Updated") ||
                 key.contains("Sent") || key.contains("Compliant")) {
-                System.out.println("      ✓ " + key + " = " + value);
+                System.out.println(key + " = " + value);
             }
         });
         
-        System.out.println("   ════════════════════════════════════════");
-        System.out.println("\n   🎉 PROCESSO ZEEBE CONCLUÍDO COM SUCESSO!");
-        System.out.println("   ════════════════════════════════════════════════════════════════");
+        System.out.println("PROCESSO ZEEBE CONCLUÍDO COM SUCESSO!");
         
         Map<String, Object> result = new HashMap<>();
         result.put("processCompleted", true);

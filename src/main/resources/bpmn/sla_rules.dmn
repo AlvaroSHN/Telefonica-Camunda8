@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="Definitions_SLARules" name="SLA Rules" targetNamespace="http://camunda.org/schema/1.0/dmn">
+  <decision id="Decision_SLA_Calculation" name="SLA Calculation">
+    <decisionTable id="DecisionTable_SLA" hitPolicy="FIRST">
+      <input id="Input_CustomerTier" label="Customer Tier">
+        <inputExpression id="LiteralExpression_Tier" typeRef="string">
+          <text>customerTier</text>
+        </inputExpression>
+      </input>
+      <input id="Input_Severity" label="Severity">
+        <inputExpression id="LiteralExpression_Severity" typeRef="string">
+          <text>severity</text>
+        </inputExpression>
+      </input>
+      <output id="Output_SLA_Hours" label="SLA Hours" name="slaHours" typeRef="integer" />
+      <output id="Output_SLA_Name" label="SLA Name" name="slaName" typeRef="string" />
+      <rule id="DecisionRule_1">
+        <inputEntry id="UnaryTests_1">
+          <text>"GOLD"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_2">
+          <text>"CRITICAL", "HIGH"</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_1">
+          <text>2</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_2">
+          <text>"Gold Priority SLA"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_2">
+        <inputEntry id="UnaryTests_3">
+          <text>"GOLD"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_4">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_3">
+          <text>4</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_4">
+          <text>"Gold Standard SLA"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_3">
+        <inputEntry id="UnaryTests_5">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_6">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_5">
+          <text>24</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_6">
+          <text>"Standard SLA"</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

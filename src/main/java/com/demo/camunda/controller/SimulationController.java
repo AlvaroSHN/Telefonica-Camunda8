@@ -36,14 +36,10 @@ public class SimulationController {
      */
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<Map<String, Object>> simulateDefault() {
-        System.out.println("\n");
-        System.out.println("╔══════════════════════════════════════════════════════════════════════════╗");
-        System.out.println("║                    SIMULAÇÃO DE EVENTO INICIADA                          ║");
-        System.out.println("║                                                                          ║");
-        System.out.println("║  Este é um teste do fluxo completo:                                      ║");
-        System.out.println("║  Kafka Consumer → Event Dispatcher → Process Starter → Camunda BPMN     ║");
-        System.out.println("╚══════════════════════════════════════════════════════════════════════════╝");
-        
+        System.out.println("\nSIMULAÇÃO DE EVENTO INICIADA "  + java.time.LocalDateTime.now()); 
+        System.out.println("Kafka Consumer -> Event Dispatcher -> Process Starter -> Camunda BPMN");
+        System.out.println("\n"); 
+
         CaseUpdateEvent event = createSampleEvent(
             "CASE-" + System.currentTimeMillis(),
             EventType.STATUS_CHANGED,
@@ -66,9 +62,9 @@ public class SimulationController {
             @RequestParam(defaultValue = "OPEN") String oldStatus,
             @RequestParam(defaultValue = "IN_PROGRESS") String newStatus,
             @RequestParam(defaultValue = "SILVER") String tier) {
-        
-        System.out.println("\n🎯 Simulando MUDANÇA DE STATUS");
-        System.out.println("   Case: " + caseId + " | " + oldStatus + " → " + newStatus + " | Tier: " + tier);
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando MUDANÇA DE STATUS " + java.time.LocalDateTime.now()); 
+        System.out.println("Case: " + caseId + " | " + oldStatus + " -> " + newStatus + " | Tier: " + tier);
         
         CaseUpdateEvent event = createSampleEvent(caseId, EventType.STATUS_CHANGED, oldStatus, newStatus, tier, "MEDIUM");
         return processAndRespond(event);
@@ -85,10 +81,10 @@ public class SimulationController {
             @RequestParam(defaultValue = "LOW") String oldSeverity,
             @RequestParam(defaultValue = "CRITICAL") String newSeverity,
             @RequestParam(defaultValue = "GOLD") String tier) {
-        
-        System.out.println("\n🎯 Simulando MUDANÇA DE SEVERIDADE");
-        System.out.println("   Case: " + caseId + " | " + oldSeverity + " → " + newSeverity + " | Tier: " + tier);
-        
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando MUDANÇA DE SEVERIDADE " + java.time.LocalDateTime.now()); 
+        System.out.println("Case: " + caseId + " | " + oldSeverity + " -> " + newSeverity + " | Tier: " + tier);
+
         CaseUpdateEvent event = new CaseUpdateEvent(caseId, EventType.PRIORITY_CHANGED);
         event.setSource("SimulationController");
         event.setCorrelationId(UUID.randomUUID().toString());
@@ -122,10 +118,10 @@ public class SimulationController {
             @RequestParam(defaultValue = "CASE-003") String caseId,
             @RequestParam(defaultValue = "BRONZE") String oldTier,
             @RequestParam(defaultValue = "GOLD") String newTier) {
-        
-        System.out.println("\n🎯 Simulando MUDANÇA DE CUSTOMER TIER");
-        System.out.println("   Case: " + caseId + " | " + oldTier + " → " + newTier);
-        
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando MUDANÇA DE CUSTOMER TIER " + java.time.LocalDateTime.now()); 
+        System.out.println("Case: " + caseId + " | " + oldTier + " -> " + newTier);
+
         CaseUpdateEvent event = new CaseUpdateEvent(caseId, EventType.CASE_UPDATED);
         event.setSource("SimulationController");
         event.setCorrelationId(UUID.randomUUID().toString());
@@ -158,10 +154,10 @@ public class SimulationController {
             @RequestParam(defaultValue = "MEDIUM") String severity) {
         
         String caseId = "CASE-NEW-" + System.currentTimeMillis();
-        
-        System.out.println("\n🎯 Simulando CRIAÇÃO DE NOVO CASO");
-        System.out.println("   Case: " + caseId + " | Tier: " + tier + " | Severity: " + severity);
-        
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando CRIAÇÃO DE NOVO CASO " + java.time.LocalDateTime.now()); 
+        System.out.println("Case: " + caseId + " | Tier: " + tier + " | Severity: " + severity);
+
         CaseUpdateEvent event = new CaseUpdateEvent(caseId, EventType.CASE_CREATED);
         event.setSource("SimulationController");
         event.setCorrelationId(UUID.randomUUID().toString());
@@ -189,10 +185,10 @@ public class SimulationController {
     public Mono<Map<String, Object>> simulateSLAWarning(
             @RequestParam(defaultValue = "CASE-SLA-001") String caseId,
             @RequestParam(defaultValue = "GOLD") String tier) {
-        
-        System.out.println("\n🎯 Simulando SLA WARNING");
-        System.out.println("   Case: " + caseId + " | Tier: " + tier);
-        
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando SLA WARNING " + java.time.LocalDateTime.now()); 
+        System.out.println("Case: " + caseId + " | Tier: " + tier);
+
         CaseUpdateEvent event = new CaseUpdateEvent(caseId, EventType.SLA_WARNING);
         event.setSource("SLAMonitor");
         event.setCorrelationId(UUID.randomUUID().toString());
@@ -217,9 +213,10 @@ public class SimulationController {
      */
     @PostMapping("/custom")
     public Mono<Map<String, Object>> simulateCustomEvent(@RequestBody CaseUpdateEvent event) {
-        System.out.println("\n🎯 Simulando EVENTO CUSTOMIZADO");
-        System.out.println("   Event: " + event);
-        
+        System.out.println("\n----------------------");     
+        System.out.println("Simulando EVENTO CUSTOMIZADO " + java.time.LocalDateTime.now()); 
+        System.out.println("Event: " + event);
+
         if (event.getEventId() == null) {
             event.setEventId(UUID.randomUUID().toString());
         }

@@ -19,23 +19,15 @@ public class HandleOtherStatusWorker {
             final ActivatedJob job,
             @Variable String caseId,
             @Variable String newStatus) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 3c] HANDLE OTHER STATUS                     ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   🔄 Novo Status: " + newStatus);
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   🔧 Executando lógica genérica de status:");
-        System.out.println("      1. Registrando mudança de status...");
-        System.out.println("      2. Atualizando histórico...");
-        
+        System.out.println("\n----------------------");     
+        System.out.println("[ZEEBE-WORKER] [3c] Processar Outro Status | time=" + java.time.LocalDateTime.now()); 
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Novo Status: " + newStatus);
+        System.out.println("Thread: " + Thread.currentThread().getName());        
         Map<String, Object> result = new HashMap<>();
         result.put("statusHandled", newStatus);
         
-        System.out.println("   ✅ Status " + newStatus + " processado!");
+        System.out.println("Status " + newStatus + " processado!");
         
         return result;
     }

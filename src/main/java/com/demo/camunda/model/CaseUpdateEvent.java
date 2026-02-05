@@ -2,6 +2,7 @@ package com.demo.camunda.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.OffsetDateTime;
 import java.util.Map;
 
@@ -15,6 +16,7 @@ import java.util.Map;
  * IMPORTANTE: Este é o "trigger" que dispara toda a lógica de negócio!
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CaseUpdateEvent {
 
     // ==================== IDENTIFICAÇÃO DO EVENTO ====================
@@ -29,7 +31,7 @@ public class CaseUpdateEvent {
     private EventType eventType;
     
     /** Timestamp do evento */
-    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+    //@JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
     private OffsetDateTime timestamp;
     
     /** Sistema/serviço que originou o evento */

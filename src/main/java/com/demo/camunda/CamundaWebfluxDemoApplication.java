@@ -4,47 +4,64 @@ import io.camunda.zeebe.spring.client.annotation.Deployment;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-/**
- * CamundaWebfluxDemoApplication - Aplicação principal
- * 
- * ╔══════════════════════════════════════════════════════════════════════════╗
- * ║  CAMUNDA 8 (ZEEBE) + SPRING WEBFLUX                                      ║
- * ║                                                                          ║
- * ║  Esta aplicação demonstra a integração entre:                            ║
- * ║  - Spring WebFlux (Reactive/Netty)                                       ║
- * ║  - Camunda 8 / Zeebe (gRPC assíncrono)                                   ║
- * ║  - TMForum TroubleTicket (TMF621)                                        ║
- * ║                                                                          ║
- * ║  DIFERENÇA vs Camunda 7:                                                 ║
- * ║  - Camunda 7: JDBC bloqueante → incompatível com WebFlux                ║
- * ║  - Camunda 8: gRPC assíncrono → 100% compatível com WebFlux!            ║
- * ╚══════════════════════════════════════════════════════════════════════════╝
- * 
- * @Deployment: Faz o deploy automático dos processos BPMN no Zeebe
- */
+import java.util.List;
+
 @SpringBootApplication
 @Deployment(resources = "classpath*:bpmn/*.bpmn")
 public class CamundaWebfluxDemoApplication {
 
+    private static final List<String> ZEEBE_CONNECTION_ERRORS = List.of(
+        "Connection refused",
+        "UNAVAILABLE",
+        "AnnotatedConnectException"
+    );
+
     public static void main(String[] args) {
-        System.out.println("\n");
-        System.out.println("╔══════════════════════════════════════════════════════════════════════════╗");
-        System.out.println("║                                                                          ║");
-        System.out.println("║   CAMUNDA 8 (ZEEBE) + SPRING WEBFLUX DEMO                               ║");
-        System.out.println("║                                                                          ║");
-        System.out.println("║   ✅ Zeebe usa gRPC (assíncrono) - NÃO bloqueia o Netty!               ║");
-        System.out.println("║   ✅ Workers são executados de forma não-bloqueante                     ║");
-        System.out.println("║   ✅ Integração nativa com Project Reactor (Mono/Flux)                  ║");
-        System.out.println("║                                                                          ║");
-        System.out.println("╚══════════════════════════════════════════════════════════════════════════╝");
-        System.out.println("\n");
-        
-        SpringApplication.run(CamundaWebfluxDemoApplication.class, args);
-        
-        System.out.println("\n✅ Aplicação iniciada com sucesso!");
-        System.out.println("🚀 API de Simulação: http://localhost:8080/api/simulate");
-        System.out.println("📋 Certifique-se de que o Zeebe está rodando em localhost:26500");
-        System.out.println("   Para iniciar Zeebe com Docker:");
-        System.out.println("   docker run -p 26500:26500 camunda/zeebe:latest");
+        printHeader();
+        try {
+            SpringApplication.run(CamundaWebfluxDemoApplication.class, args);
+            printSuccessMessage();
+        } catch (Exception e) {
+            handleStartupError(e);
+        }
+    }
+
+    private static void printHeader() {
+        System.out.println("\n----------------------");
+        System.out.println("CAMUNDA 8 (ZEEBE) + SPRING WEBFLUX");
+    }
+
+    private static void printSuccessMessage() {
+        System.out.println("\n----------------------");
+        System.out.println("Aplicação iniciada com sucesso!");
+    }
+
+    private static void handleStartupError(Exception e) {
+        Throwable rootCause = findRootCause(e);
+        String message = rootCause.getMessage();
+
+        if (isZeebeConnectionError(message)) {
+            System.out.println("\n----------------------");
+            System.err.println("O sistema não conseguiu conectar no CAMUNDA ZEEBE (Porta 26500).");
+        } else {
+            e.printStackTrace();
+        }
+    }
+
+    private static boolean isZeebeConnectionError(String message) {
+        if (message == null) {
+            return false;
+        }
+
+        return ZEEBE_CONNECTION_ERRORS.stream()
+            .anyMatch(message::contains);
+    }
+
+    private static Throwable findRootCause(Throwable throwable) {
+        Throwable rootCause = throwable;
+        while (rootCause.getCause() != null && rootCause.getCause() != rootCause) {
+            rootCause = rootCause.getCause();
+        }
+        return rootCause;
     }
 }

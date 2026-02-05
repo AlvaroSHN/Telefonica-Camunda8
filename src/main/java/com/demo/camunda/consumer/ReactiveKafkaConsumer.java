@@ -1,26 +1,24 @@
 package com.demo.camunda.consumer;
 
+
 import com.demo.camunda.dispatcher.EventDispatcher;
 import com.demo.camunda.model.CaseUpdateEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
+import reactor.kafka.receiver.KafkaReceiver;
+import reactor.kafka.receiver.ReceiverOptions;
 
-/**
- * ReactiveKafkaConsumer - Consumidor Reativo de Eventos Kafka
- * 
- * Este componente é o PONTO DE ENTRADA dos eventos no sistema.
- * Ele escuta o tópico Kafka "case-updates" e encaminha para o EventDispatcher.
- * 
- * IMPORTANTE: Em produção, este consumidor seria configurado com reactor-kafka.
- * Para esta demo, simulamos o consumo via método público que pode ser chamado
- * pelo controller de simulação.
- * 
- * O fluxo é 100% reativo e não bloqueia o event loop do Netty!
- */
+
 @Component
-public class ReactiveKafkaConsumer {
+public class ReactiveKafkaConsumer implements CommandLineRunner {
 
     private final EventDispatcher eventDispatcher;
     private final ObjectMapper objectMapper;
@@ -32,65 +30,69 @@ public class ReactiveKafkaConsumer {
     }
 
     /**
-     * Processa uma mensagem recebida do Kafka
-     * 
-     * Em produção, este método seria chamado pelo KafkaReceiver:
-     * 
-     * kafkaReceiver.receive()
-     *     .flatMap(record -> processMessage(record.value()))
-     *     .subscribe();
+     * Este método roda AUTOMATICAMENTE assim que o Spring sobe.
      */
-    public Mono<String> processMessage(String jsonMessage) {
-        System.out.println("\n");
-        System.out.println("╔══════════════════════════════════════════════════════════════╗");
-        System.out.println("║  [1] KAFKA CONSUMER - MENSAGEM RECEBIDA                      ║");
-        System.out.println("╚══════════════════════════════════════════════════════════════╝");
-        System.out.println("   📨 Mensagem JSON recebida do tópico 'case-updates'");
-        System.out.println("   🧵 Thread atual: " + Thread.currentThread().getName());
-        System.out.println("   ⚡ Este é o event loop do Netty - NÃO podemos bloquear aqui!");
+    @Override
+    public void run(String... args) {
+        // 1. Configurações do Consumidor Kafka
+        Map<String, Object> props = new HashMap<>();
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
+        props.put(ConsumerConfig.CLIENT_ID_CONFIG, "camunda-consumer-client");
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, "camunda-demo-group"); 
+        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest"); 
+
+        // 2. Define qual tópico escutar
+        ReceiverOptions<String, String> receiverOptions = ReceiverOptions.<String, String>create(props)
+                .subscription(Collections.singleton("case-updates"));
+
+        // 3. Inicia o fluxo Reativo
+        System.out.println("\n----------------------"); 
+        System.out.println("[KAFKA] Iniciando Listener Reativo no tópico 'case-updates' "+ java.time.LocalDateTime.now());
+        
+        KafkaReceiver.create(receiverOptions)
+                .receive()
+                .flatMap(record -> {
+                    return processMessage(record.value())
+                            // Garante que confirma a leitura mesmo se o processamento ignorou a msg
+                            .doFinally(signal -> record.receiverOffset().acknowledge()); 
+                })
+                .subscribe(
+                        null, 
+                        error -> System.err.println(" Erro fatal no Consumer Kafka: " + error.getMessage())
+                );
+    }
+
+public Mono<String> processMessage(String jsonMessage) {
+        System.out.println("\n----------------------"); 
+        System.out.println("KAFKA CONSUMER - MENSAGEM RECEBIDA  consumer.ReactiveKafkaConsumer.processMessage");
+        System.out.println("JSON Bruto: " + jsonMessage);
         
         return Mono.fromCallable(() -> {
-                    System.out.println("\n   [1.1] 📝 Deserializando JSON para CaseUpdateEvent...");
-                    CaseUpdateEvent event = objectMapper.readValue(jsonMessage, CaseUpdateEvent.class);
-                    System.out.println("   ✅ Evento deserializado com sucesso!");
-                    return event;
+                    System.out.println("   [1.1]  Deserializando...");
+                    return objectMapper.readValue(jsonMessage, CaseUpdateEvent.class);
                 })
                 .flatMap(event -> {
-                    System.out.println("\n   [1.2] 🚀 Encaminhando para o EventDispatcher...");
-                    System.out.println("   🧵 Thread atual: " + Thread.currentThread().getName());
+                    System.out.println("   [1.2]  Enviando para Dispatcher...");
                     return eventDispatcher.dispatch(event);
                 })
                 .doOnSuccess(processId -> {
-                    System.out.println("\n   [1.3] ✅ Processamento concluído!");
-                    System.out.println("   📋 Process Instance ID: " + processId);
-                    System.out.println("   🧵 Thread final: " + Thread.currentThread().getName());
+                    System.out.println("   [1.3]  Sucesso! PID: " + processId);
                 })
-                .doOnError(error -> {
-                    System.out.println("\n   ❌ ERRO no processamento: " + error.getMessage());
-                    error.printStackTrace();
+                // --- AQUI ESTÁ A PROTEÇÃO ---
+                .onErrorResume(e -> {
+                    System.err.println("     ERRO TRATADO (O Consumer continua vivo!)");
+                    System.err.println("     Motivo: " + e.getMessage());
+                    // Retorna vazio para o fluxo continuar processando as próximas msgs
+                    return Mono.empty(); 
                 });
     }
 
-    /**
-     * Processa um evento já deserializado
-     */
+    // Mantido para compatibilidade
     public Mono<String> processEvent(CaseUpdateEvent event) {
-        System.out.println("\n");
-        System.out.println("╔══════════════════════════════════════════════════════════════╗");
-        System.out.println("║  [1] KAFKA CONSUMER - EVENTO RECEBIDO (DIRETO)               ║");
-        System.out.println("╚══════════════════════════════════════════════════════════════╝");
-        System.out.println("   📥 Evento recebido diretamente (sem deserialização)");
-        System.out.println("   🧵 Thread atual: " + Thread.currentThread().getName());
-        System.out.println("   📋 Case ID: " + event.getCaseId());
-        System.out.println("   🏷️  Event Type: " + event.getEventType());
-        
-        return eventDispatcher.dispatch(event)
-                .doOnSuccess(processId -> {
-                    System.out.println("\n   ✅ Processamento concluído!");
-                    System.out.println("   📋 Process Instance ID: " + processId);
-                })
-                .doOnError(error -> {
-                    System.out.println("\n   ❌ ERRO: " + error.getMessage());
-                });
+        System.out.println("\n----------------------");
+        System.out.println("ReactiveKafkaConsumer.processEvent -->" +event);
+        return eventDispatcher.dispatch(event);
     }
 }

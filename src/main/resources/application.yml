@@ -10,7 +10,14 @@ server:
 
 spring:
   application:
-    name: camunda-webflux-demo
+    name: crm-orchestration-engine-poc
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: case-update-consumer
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer 
 
 # ============================================================================
 # ZEEBE CLIENT CONFIGURATION
@@ -57,15 +64,32 @@ zeebe:
 logging:
   level:
     root: INFO
-    com.demo.camunda: DEBUG
+    #com.demo.camunda: DEBUG
     io.camunda.zeebe: INFO
     # Para debug detalhado do cliente Zeebe:
     # io.camunda.zeebe.client: DEBUG
+    io.camunda.zeebe.client.impl.command: ERROR
+    # 1. Silencia o Kafka 
+    org.apache.kafka: WARN
+    org.apache.kafka.clients.consumer.ConsumerConfig: ERROR
+
+    # 2. Silencia o Zeebe/Camunda
+    io.camunda: WARN
+    io.camunda.zeebe.client.job.polling: ERROR
+
+    com.demo.camunda: INFO
+
+# 3. Silencia o Spring (Menos avisos de beans e injeção)
+    org.springframework: WARN
+    org.springframework.web: INFO
+    reactor: WARN
+    io.netty: WARN
+
   pattern:
     console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
 # ============================================================================
-# KAFKA CONFIGURATION (para produção)
+# KAFKA CONFIGURATION (para produção) - Inserido linha 14
 # ============================================================================
 # spring:
 #   kafka:

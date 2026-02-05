@@ -19,19 +19,10 @@ public class HandleResolvedWorker {
             final ActivatedJob job,
             @Variable String caseId,
             @Variable(name = "slaStartTime") Long slaStartTime) {
-        
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 3b] HANDLE RESOLVED                         ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
-        
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   🔧 Executando lógica de RESOLVED:");
-        System.out.println("      1. Calculando tempo de resolução...");
-        System.out.println("      2. Verificando SLA compliance...");
-        System.out.println("      3. Preparando pesquisa de satisfação...");
-        
+        System.out.println("\n----------------------");     
+        System.out.println("\n[ZEEBE-WORKER] [3b] Processar RESOLVED | time=" + java.time.LocalDateTime.now());
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Thread: " + Thread.currentThread().getName());        
         long startTime = slaStartTime != null ? slaStartTime : System.currentTimeMillis() - 3600000;
         long resolutionTime = System.currentTimeMillis() - startTime;
         boolean slaCompliant = resolutionTime < 14400000; // 4 horas
@@ -41,11 +32,6 @@ public class HandleResolvedWorker {
         result.put("slaCompliant", slaCompliant);
         result.put("statusHandled", "RESOLVED");
         result.put("surveyRequired", true);
-        
-        System.out.println("      ⏱️ Tempo de resolução: " + (resolutionTime / 60000) + " minutos");
-        System.out.println("      " + (slaCompliant ? "✅ SLA cumprido!" : "⚠️ SLA violado!"));
-        System.out.println("   ✅ Caso marcado como RESOLVED!");
-        
         return result;
     }
 }

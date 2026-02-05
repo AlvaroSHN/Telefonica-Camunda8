@@ -63,7 +63,7 @@ Este projeto demonstra como integrar o **Camunda 8 (Zeebe)** com uma aplicação
 ## Estrutura do Projeto
 
 ```
-camunda-webflux-demo/
+crm-orchestration-engine-poc/
 ├── pom.xml                                    # Dependências Camunda 8
 ├── README.md
 ├── docker-compose.yml                         # Zeebe + Operate
@@ -85,6 +85,7 @@ camunda-webflux-demo/
         │   │   ├── ProcessStarterService.java # Usa ZeebeClient
         │   │   └── TroubleTicketTransformer.java
         │   └── worker/                        # @JobWorker (não JavaDelegate!)
+        │       ├── GenericWorker.java
         │       ├── LogEventWorker.java
         │       ├── ValidateTransitionWorker.java
         │       ├── HandleInProgressWorker.java
@@ -121,7 +122,7 @@ docker-compose up -d
 ### 2. Compilar e executar a aplicação
 
 ```bash
-cd camunda-webflux-demo
+cd crm-orchestration-engine-poc
 mvn clean compile
 mvn spring-boot:run
 ```

@@ -25,21 +25,20 @@ public class TroubleTicketTransformer {
      * Transforma um CaseUpdateEvent em um TroubleTicket TMForum
      */
     public TroubleTicket transform(CaseUpdateEvent event) {
-        System.out.println("\n   ╔════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [TRANSFORMER] Convertendo para TMForum TroubleTicket  ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════╝");
+        System.out.println("\n----------------------");     
+        System.out.println("[TRANSFORMER] Convertendo para TMForum TroubleTicket " + java.time.LocalDateTime.now());  
         
         // Se já temos um snapshot, usar como base
         TroubleTicket ticket = event.getTroubleTicketSnapshot();
         
         if (ticket == null) {
-            System.out.println("      📝 Criando novo TroubleTicket a partir do evento...");
+            System.out.println("Criando novo TroubleTicket a partir do evento...");
             ticket = new TroubleTicket();
             ticket.setId(UUID.randomUUID().toString());
             ticket.setExternalId(event.getCaseId());
             ticket.setCreationDate(OffsetDateTime.now());
         } else {
-            System.out.println("      📝 Usando snapshot existente do TroubleTicket...");
+            System.out.println("Usando snapshot existente do TroubleTicket...");
         }
         
         // Atualizar campos baseado no evento
@@ -52,7 +51,7 @@ public class TroubleTicketTransformer {
             ticket.setStatus(tmfStatus);
             ticket.setStatusChangeDate(event.getTimestamp());
             ticket.setStatusChangeReason("Atualizado via evento: " + event.getEventId());
-            System.out.println("      🔄 Status mapeado: " + newStatus + " → " + tmfStatus);
+            System.out.println("Status mapeado: " + newStatus + " -> " + tmfStatus);
         }
         
         // Mapear severidade se alterado
@@ -60,8 +59,8 @@ public class TroubleTicketTransformer {
             String newSeverity = event.getNewValue("severity");
             ticket.setSeverity(mapSeverity(newSeverity));
             ticket.setPriority(calculatePriority(newSeverity, ticket.getCustomerTier()));
-            System.out.println("      🎯 Severidade mapeada: " + newSeverity);
-            System.out.println("      📊 Prioridade calculada: " + ticket.getPriority());
+            System.out.println("Severidade mapeada: " + newSeverity);
+            System.out.println("Prioridade calculada: " + ticket.getPriority());
         }
         
         // Mapear customerTier se alterado
@@ -71,7 +70,7 @@ public class TroubleTicketTransformer {
             
             // Recalcular SLA baseado no novo tier
             calculateSLA(ticket, newTier);
-            System.out.println("      👤 Customer Tier atualizado: " + newTier);
+            System.out.println("Customer Tier atualizado: " + newTier);
         }
         
         // Garantir que temos valores default
@@ -106,9 +105,9 @@ public class TroubleTicketTransformer {
         // Gerar href
         ticket.setHref("/troubleTicket/" + ticket.getId());
         
-        System.out.println("      ✅ Transformação concluída!");
-        System.out.println("      📋 TroubleTicket ID: " + ticket.getId());
-        System.out.println("      🔗 External ID (Case): " + ticket.getExternalId());
+        System.out.println("TroubleTicket ID: " + ticket.getId());
+        System.out.println("External ID (Case): " + ticket.getExternalId());
+        System.out.println("Transformação concluída!");
         
         return ticket;
     }
@@ -159,7 +158,7 @@ public class TroubleTicketTransformer {
                 return TroubleTicketStatusType.REJECTED;
             
             default:
-                System.out.println("      ⚠️ Status desconhecido: " + internalStatus + ", usando SUBMITTED");
+                System.out.println("Status desconhecido: " + internalStatus + ", usando SUBMITTED");
                 return TroubleTicketStatusType.SUBMITTED;
         }
     }
@@ -244,6 +243,6 @@ public class TroubleTicketTransformer {
             OffsetDateTime.now().plusMinutes(slaMinutes)
         );
         
-        System.out.println("      ⏱️  SLA calculado: " + slaName + " (" + slaMinutes + " min)");
+        System.out.println("SLA calculado: " + slaName + " (" + slaMinutes + " min)");
     }
 }

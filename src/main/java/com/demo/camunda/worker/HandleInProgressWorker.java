@@ -7,9 +7,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
- * HandleInProgressWorker - Processa transição para IN_PROGRESS
+ * HandleInProgressWorker - Processa transição para IN_PROGRESS com delay
  */
 @Component
 public class HandleInProgressWorker {
@@ -20,25 +21,27 @@ public class HandleInProgressWorker {
             @Variable String caseId,
             @Variable String customerTier) {
         
-        System.out.println("\n   ╔════════════════════════════════════════════════════════════╗");
-        System.out.println("   ║  [ZEEBE WORKER 3a] HANDLE IN_PROGRESS                      ║");
-        System.out.println("   ╚════════════════════════════════════════════════════════════╝");
+        System.out.println("\n----------------------");             
+        System.out.println("[ZEEBE-WORKER] [3a] Iniciando processamento IN_PROGRESS | " + java.time.LocalDateTime.now());
         
-        System.out.println("   📋 Case ID: " + caseId);
-        System.out.println("   👤 Customer Tier: " + customerTier);
-        System.out.println("   🧵 Thread: " + Thread.currentThread().getName());
-        
-        System.out.println("\n   🔧 Executando lógica de IN_PROGRESS:");
-        System.out.println("      1. Atribuindo caso ao próximo agente disponível...");
-        System.out.println("      2. Iniciando timer de SLA...");
-        System.out.println("      3. Enviando notificação ao cliente...");
+        try {
+            // O "pulo do gato": faz a thread esperar 15 segundos
+            System.out.println("Aguardando 15 segundos para simular processamento...");
+            TimeUnit.SECONDS.sleep(15); 
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("A espera foi interrompida: " + e.getMessage());
+        }
+
+        System.out.println("Case ID: " + caseId);
+        System.out.println("Thread: " + Thread.currentThread().getName());
         
         Map<String, Object> result = new HashMap<>();
         result.put("assignedAgent", "agent-" + System.currentTimeMillis() % 100);
         result.put("slaStartTime", System.currentTimeMillis());
         result.put("statusHandled", "IN_PROGRESS");
         
-        System.out.println("   ✅ Caso movido para IN_PROGRESS com sucesso!");
+        System.out.println("Caso movido para IN_PROGRESS com sucesso! | " + java.time.LocalDateTime.now());
         
         return result;
     }
